@@ -14,7 +14,11 @@ An ARM7 (**NXP LPC2148**) smart irrigation controller written in modular registe
 - **Peripheral Drivers**: `at_lcd.h/c`, `at_adc.h/c`, `at_gpio.h/c`, `at_keypad.h/c`, `at_rtc.h/c`, `at_interrupt.h/c`, `at_uart.h/c`
 - **Control & UI**: `at_irrigation.h/c`, `at_menu.h/c`
 
-## Keil µVision Build Steps
+## Keil µVision Build Stepsw
 1. Create a new Keil µVision project targeting **NXP LPC2148** and allow Keil to add `Startup.s`.
 2. Add all 11 `at_*.c` files to **Source Group 1** (keep all 11 `at_*.h` files in the same folder).
 3. Set **Xtal = 12.0 MHz** and enable **Create HEX File** under **Options for Target → Output**, then press **F7** to build.
+<img width="3464" height="1508" alt="mode" src="https://github.com/user-attachments/assets/918c400c-6e3e-496a-90e4-876470c664d7" />
+<img width="1280" height="960" alt="mode" src="https://github.com/user-attachments/assets/82fd4041-3a46-46fd-890c-28589bba8ef2" />
+<img width="4160" height="1758" alt="configuration" src="https://github.com/user-attachments/assets/7882b627-e97e-4110-8c0e-697145317014" />
+<img width="4160" height="1508" alt="log1" src="https://github.com/user-attachments/assets/4ea816bd-a4a5-4b46-811a-b7be33d8c9fa" />
