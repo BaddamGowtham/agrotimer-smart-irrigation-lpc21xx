@@ -32,6 +32,7 @@ typedef struct {
     unsigned char mode, pump_on, soil_pct, manual_locked, emg_logged;
     long temp_tenths;
     unsigned long pump_start_s, last_sample_s, last_lcd_ms, s1_key, s2_key;
+    RTC_Time pump_on_rtc;
 } AgroState;
 extern AgroConfig g_cfg;
 extern AgroState  g_st;
