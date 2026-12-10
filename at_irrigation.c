@@ -20,15 +20,36 @@ void Irrigation_Init(void) {
     g_st.emg_logged = 0;
     g_st.s1_key = 0; g_st.s2_key = 0;
     g_st.last_sample_s = 0; g_st.last_lcd_ms = 0;
+    g_st.pump_on_rtc.hour = 0; g_st.pump_on_rtc.min = 0; g_st.pump_on_rtc.sec = 0;
 }
 void Irrigation_StopAndLock(void) {
     GPIO_PumpOff();
     g_st.manual_locked = 1;
 }
 static unsigned long make_date_key(const RTC_Time *t) { return ((unsigned long)t->year * 10000UL) + ((unsigned long)t->month * 100UL) + t->day; }
-static void start_pump(void) {
+static void start_pump(const RTC_Time *now) {
     g_st.pump_start_s = Timer_GetSec();
+    g_st.pump_on_rtc = *now;
     GPIO_PumpOn();
+}
+static void log_auto_stop(const RTC_Time *now, const char *reason) {
+    unsigned long dur_s = Timer_GetSec() - g_st.pump_start_s;
+    UART0_LogTime(now);
+    UART0_TxString(" ");
+    UART0_TxString(reason);
+    UART0_TxString(" | ON=");
+    UART0_LogTime(&g_st.pump_on_rtc);
+    UART0_TxString(" OFF=");
+    UART0_LogTime(now);
+    UART0_TxString(" DUR=");
+    UART0_TxInt((long)dur_s);
+    UART0_TxString("s\n");
+    LCD_DisplayLine(0, "AUTO PUMP OFF");
+    LCD_DisplayLine(1, "RUN TIME: ");
+    LCD_Command(0xCA);
+    LCD_Int((long)dur_s);
+    LCD_String("s     ");
+    delay_ms(1200);
 }
 void Irrigation_Task(const RTC_Time *now) {
     unsigned char mode_now;
@@ -50,7 +71,8 @@ void Irrigation_Task(const RTC_Time *now) {
         if(now->hour == g_cfg.s2_hh && now->min == g_cfg.s2_mm) g_st.s2_key = dk;
         GPIO_PumpOff();
         g_st.manual_locked = 1;
-        UART0_LogEvent(now, "TIMEOUT | PUMP=OFF");
+        if(g_st.mode == MODE_AUTO) log_auto_stop(now, "TIMEOUT | PUMP=OFF");
+        else UART0_LogEvent(now, "TIMEOUT | PUMP=OFF");
         return;
     }
     if(g_st.mode == MODE_MANUAL) {
@@ -63,7 +85,7 @@ void Irrigation_Task(const RTC_Time *now) {
                 GPIO_PumpOff();
                 UART0_LogEvent(now, "MANUAL STOP | PUMP=OFF");
             } else {
-                start_pump();
+                start_pump(now);
                 UART0_LogEvent(now, "MANUAL START | PUMP=ON");
             }
         }
@@ -73,14 +95,14 @@ void Irrigation_Task(const RTC_Time *now) {
             if(now->hour == g_cfg.s1_hh && now->min == g_cfg.s1_mm) g_st.s1_key = dk;
             if(now->hour == g_cfg.s2_hh && now->min == g_cfg.s2_mm) g_st.s2_key = dk;
             GPIO_PumpOff();
-            UART0_LogEvent(now, "TARGET REACHED | PUMP=OFF");
+            log_auto_stop(now, "TARGET REACHED | PUMP=OFF");
         }
     } else if(RTC_IsValid()) {
         unsigned long dk = make_date_key(now);
         unsigned char h1 = (now->hour == g_cfg.s1_hh && now->min == g_cfg.s1_mm && g_st.s1_key != dk);
         unsigned char h2 = (now->hour == g_cfg.s2_hh && now->min == g_cfg.s2_mm && g_st.s2_key != dk);
         if((h1 || h2) && g_st.soil_pct < g_cfg.dry_pct) { // Start once per schedule if soil dry
-            start_pump();
+            start_pump(now);
             UART0_LogEvent(now, "SCHEDULE | PUMP=ON");
         }
     }
