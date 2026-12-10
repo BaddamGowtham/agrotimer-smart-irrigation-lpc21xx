@@ -38,9 +38,15 @@ static void show_status(const RTC_Time *now) {
         lcd_2d(now->hour); LCD_Data(':'); lcd_2d(now->min); LCD_Data(':'); lcd_2d(now->sec);
     }
     LCD_Command(0xC0);
-    LCD_String((g_st.mode == MODE_AUTO) ? "AUTO " : "MAN  ");
-    LCD_String("PUMP:");
-    LCD_String(g_st.pump_on ? "ON    " : "OFF   ");
+    if(g_st.mode == MODE_AUTO && g_st.pump_on) {
+        LCD_String("AUTO P:ON ");
+        LCD_Int((long)(Timer_GetSec() - g_st.pump_start_s));
+        LCD_String("s    ");
+    } else {
+        LCD_String((g_st.mode == MODE_AUTO) ? "AUTO " : "MAN  ");
+        LCD_String("PUMP:");
+        LCD_String(g_st.pump_on ? "ON    " : "OFF   ");
+    }
 }
 int main(void) {
     RTC_Time now;
@@ -72,13 +78,37 @@ int main(void) {
             continue;
         }
         if(g_cfg_req) { // Priority 2: EINT1 config menu
+            unsigned char was_pump_on = g_st.pump_on;
+            unsigned long cfg_start_s = Timer_GetSec();
+            unsigned long off_s;
             g_cfg_req = 0;
             Irrigation_StopAndLock();
             Menu_Run();
             if(!g_emg_latched) {
-                g_st.soil_pct = ADC_GetSoilPct();
-                g_st.temp_tenths = ADC_GetTempTenths();
-                show_status(&now);
+                off_s = Timer_GetSec() - cfg_start_s;
+                RTC_Get(&now);
+                if(was_pump_on) {
+                    UART0_LogTime(&now);
+                    UART0_TxString(" PUMP OFF DURING CONFIG : ");
+                    UART0_TxInt((long)off_s);
+                    UART0_TxString("s\n");
+                    LCD_DisplayLine(0, "PUMP OFF CONFIG");
+                    LCD_DisplayLine(1, "TIME: ");
+                    LCD_Command(0xC6);
+                    LCD_Int((long)off_s);
+                    LCD_String("s         ");
+                    delay_ms(1200);
+                    if(!g_emg_latched) {
+                        g_st.pump_start_s += off_s; // Pause runtime during EINT1 config
+                        g_st.manual_locked = GPIO_ManualPressed();
+                        GPIO_PumpOn();
+                    }
+                }
+                if(!g_emg_latched) {
+                    g_st.soil_pct = ADC_GetSoilPct();
+                    g_st.temp_tenths = ADC_GetTempTenths();
+                    show_status(&now);
+                }
             }
             continue;
         }
