@@ -30,6 +30,11 @@ static unsigned char read_num(const char *msg, unsigned char min_len, unsigned c
             LCD_Command(0xC0);
             LCD_String(buf);
             LCD_String(" #=OK          ");
+        } else if(key == 'C' && i > 0) { // Backspace: remove last digit
+            buf[--i] = '\0';
+            LCD_Command(0xC0);
+            LCD_String(buf);
+            LCD_String(" #=OK          ");
         } else if(key == '*') { // Clear current input
             i = 0;
             buf[0] = '\0';
@@ -114,3 +119,4 @@ void Menu_Run(void)
         UART0_LogEvent(&now, "CONFIG EXIT");
     }
 }
+
