@@ -18,7 +18,18 @@ An ARM7 (**NXP LPC2148**) smart irrigation controller written in modular registe
 1. Create a new Keil µVision project targeting **NXP LPC2148** and allow Keil to add `Startup.s`.
 2. Add all 11 `at_*.c` files to **Source Group 1** (keep all 11 `at_*.h` files in the same folder).
 3. Set **Xtal = 12.0 MHz** and enable **Create HEX File** under **Options for Target → Output**, then press **F7** to build.
-<img width="3464" height="1508" alt="mode" src="https://github.com/user-attachments/assets/918c400c-6e3e-496a-90e4-876470c664d7" />
-<img width="1280" height="960" alt="mode" src="https://github.com/user-attachments/assets/82fd4041-3a46-46fd-890c-28589bba8ef2" />
-<img width="4160" height="1758" alt="configuration" src="https://github.com/user-attachments/assets/7882b627-e97e-4110-8c0e-697145317014" />
-<img width="4160" height="1508" alt="log1" src="https://github.com/user-attachments/assets/4ea816bd-a4a5-4b46-811a-b7be33d8c9fa" />
+<img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/c3a8bb64-ba43-4948-99c1-a3b30e00d485" />
+<img width="1152" height="864" alt="image" src="https://github.com/user-attachments/assets/edac9ce9-9cae-429d-8dfd-2e7193e9e4d8" />
+1)It shows the main menu with pump on
+<img width="1040" height="553" alt="WhatsApp Image 2026-12-16 at 9 46 29 AM" src="https://github.com/user-attachments/assets/6085bca5-ec84-49db-9e79-f481d4a7bc3b" />
+2)It shows the main menu with pump off
+<img width="1040" height="624" alt="WhatsApp Image 2026-12-16 at 9 46 27 AM" src="https://github.com/user-attachments/assets/dc8925d5-c291-45e1-b407-95f9fd5db4f3" />
+3)It shows the configuration menu when we press ENT
+<img width="1040" height="579" alt="WhatsApp Image 2026-12-16 at 9 46 31 AM" src="https://github.com/user-attachments/assets/a24e5280-47d4-4758-b743-01e0e162a795" />
+4)It shows the EMERGENCY SHUT DOWN when we press ENT
+<img width="1040" height="537" alt="WhatsApp Image 2026-12-16 at 9 46 26 AM" src="https://github.com/user-attachments/assets/38d9778e-2b74-427f-b1f2-bd34545905d8" />
+
+
+
+
+
