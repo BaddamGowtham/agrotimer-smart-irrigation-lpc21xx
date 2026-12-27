@@ -1,127 +1,69 @@
-// at_main.c - PLL0 clock init, startup sequence, and main control loop
+/* at_main.c - PLL0 clock init, startup sequence, and main control loop */
+
+/* Include clock, ADC calibration, pin mappings, and shared structs */
 #include "at_config.h"
+/* Include 16x2 LCD driver prototypes */
 #include "at_lcd.h"
+/* Include pump driver and debounced switch prototypes */
 #include "at_gpio.h"
+/* Include 4x4 matrix keypad prototypes */
 #include "at_keypad.h"
+/* Include 10-bit ADC0 sensor prototypes */
 #include "at_adc.h"
+/* Include internal RTC prototypes */
 #include "at_rtc.h"
+/* Include Timer0 clock and Timer1 delay prototypes */
 #include "at_delay.h"
+/* Include VIC interrupt setup and shared flags */
 #include "at_interrupt.h"
+/* Include UART0 serial logging prototypes */
 #include "at_uart.h"
+/* Include irrigation control and emergency handler prototypes */
 #include "at_irrigation.h"
+/* Include EINT1 configuration menu prototype */
 #include "at_menu.h"
+/* Global configuration structure holding thresholds, schedules, and max runtime */
 AgroConfig g_cfg;
+/* Global runtime state structure holding sensor values, mode, and pump state */
 AgroState  g_st;
+
+/* Configure PLL0 to generate 60 MHz CCLK and 15 MHz PCLK from 12 MHz XTAL */
 static void System_ClockInit(void) {
-    PLL0CFG  = 0x24; // M=5, P=2 -> 60 MHz CCLK from 12 MHz XTAL
+    /* Set PLL0 multiplier M=5 (MSEL=4) and divider P=2 (PSEL=1) for 60 MHz CCLK */
+    PLL0CFG  = 0x24;
+    /* Enable PLL0 (bit 0 = PLLE) */
     PLL0CON  = 0x01;
+    /* Write first required PLL0 feed sequence byte */
     PLL0FEED = 0xAA;
+    /* Write second required PLL0 feed sequence byte */
     PLL0FEED = 0x55;
-    while((PLL0STAT & (1UL << 10)) == 0); // Wait for PLL0 lock
+    /* Wait until PLL0 lock status bit (bit 10) becomes 1 */
+    while((PLL0STAT & (1UL << 10)) == 0);
+    /* Enable and connect PLL0 as the CPU clock source (bits 0 and 1) */
     PLL0CON  = 0x03;
+    /* Write first required PLL0 feed sequence byte */
     PLL0FEED = 0xAA;
+    /* Write second required PLL0 feed sequence byte */
     PLL0FEED = 0x55;
-    VPBDIV   = 0x00; // PCLK = CCLK / 4 = 15 MHz
+    /* Set peripheral clock divider so PCLK = CCLK / 4 = 15 MHz */
+    VPBDIV   = 0x00;
 }
+
+/* Print a 2-digit zero-padded number (00-99) to the LCD */
 static void lcd_2d(unsigned char v) {
+    /* Output the tens digit as an ASCII character */
     LCD_Data((unsigned char)('0' + (v / 10)));
+    /* Output the ones digit as an ASCII character */
     LCD_Data((unsigned char)('0' + (v % 10)));
 }
+
+/* Refresh normal runtime status on LCD Row 0 and Row 1 */
 static void show_status(const RTC_Time *now) {
+    /* Move cursor to start of LCD Row 0 */
     LCD_Command(0x80);
+    /* Show soil moisture and temperature for 4 out of every 6 seconds */
     if((Timer_GetSec() % 6UL) < 4UL) {
+        /* Display soil label and moisture percentage */
         LCD_String("SOIL:"); LCD_Int(g_st.soil_pct);
+        /* Display temperature label and value in X.Y format */
         LCD_String("% T:"); LCD_Float1(g_st.temp_tenths);
-        LCD_String("C   ");
-    } else {
-        lcd_2d(now->day); LCD_Data('/'); lcd_2d(now->month); LCD_String("   ");
-        lcd_2d(now->hour); LCD_Data(':'); lcd_2d(now->min); LCD_Data(':'); lcd_2d(now->sec);
-    }
-    LCD_Command(0xC0);
-    if(g_st.mode == MODE_AUTO && g_st.pump_on) {
-        LCD_String("AUTO P:ON ");
-        LCD_Int((long)(Timer_GetSec() - g_st.pump_start_s));
-        LCD_String("s    ");
-    } else {
-        LCD_String((g_st.mode == MODE_AUTO) ? "AUTO " : "MAN  ");
-        LCD_String("PUMP:");
-        LCD_String(g_st.pump_on ? "ON    " : "OFF   ");
-    }
-}
-int main(void) {
-    RTC_Time now;
-    System_ClockInit();
-    Timer_Init();
-    LCD_Init();
-    LCD_DisplayLine(0, "AGROTIMER");
-    LCD_DisplayLine(1, "INITIALIZING...");
-    GPIO_Init();
-    Keypad_Init();
-    ADC_Init();
-    RTC_Init();
-    Irrigation_Init();
-    if(GPIO_EmergencyActive()) // Check P0.7 while still in GPIO mode
-        g_emg_latched = 1;
-    Interrupt_Init();
-    UART0_Init();
-    g_st.soil_pct = ADC_GetSoilPct();
-    g_st.temp_tenths = ADC_GetTempTenths();
-    g_st.last_sample_s = Timer_GetSec();
-    RTC_Get(&now);
-    UART0_TxString("AGROTIMER READY | ");
-    UART0_LogDateTime(&now);
-    UART0_TxString("\n");
-    while(1) {
-        RTC_Get(&now);
-        if(g_emg_latched) { // Priority 1: latched emergency stop
-            Irrigation_HandleEmergency(&now);
-            continue;
-        }
-        if(g_cfg_req) { // Priority 2: EINT1 config menu
-            unsigned char was_pump_on = g_st.pump_on;
-            unsigned long cfg_start_s = Timer_GetSec();
-            unsigned long off_s;
-            g_cfg_req = 0;
-            Irrigation_StopAndLock();
-            Menu_Run();
-            if(!g_emg_latched) {
-                off_s = Timer_GetSec() - cfg_start_s;
-                RTC_Get(&now);
-                if(was_pump_on) {
-                    UART0_LogTime(&now);
-                    UART0_TxString(" PUMP OFF DURING CONFIG : ");
-                    UART0_TxInt((long)off_s);
-                    UART0_TxString("s\n");
-                    LCD_DisplayLine(0, "PUMP OFF CONFIG");
-                    LCD_DisplayLine(1, "TIME: ");
-                    LCD_Command(0xC6);
-                    LCD_Int((long)off_s);
-                    LCD_String("s         ");
-                    delay_ms(1200);
-                    if(!g_emg_latched) {
-                        g_st.pump_start_s += off_s; // Pause runtime during EINT1 config
-                        g_st.manual_locked = GPIO_ManualPressed();
-                        GPIO_PumpOn();
-                    }
-                }
-                if(!g_emg_latched) {
-                    g_st.soil_pct = ADC_GetSoilPct();
-                    g_st.temp_tenths = ADC_GetTempTenths();
-                    show_status(&now);
-                }
-            }
-            continue;
-        }
-        if((Timer_GetSec() - g_st.last_sample_s) >= SAMPLE_SEC) { // Priority 3: 5s sensor log
-            g_st.last_sample_s = Timer_GetSec();
-            g_st.soil_pct = ADC_GetSoilPct();
-            g_st.temp_tenths = ADC_GetTempTenths();
-            UART0_LogSensors(&now, g_st.soil_pct, g_st.temp_tenths, g_st.pump_on);
-        }
-        Irrigation_Task(&now); // Priority 4: auto/manual pump control
-        if((Timer_GetMs() - g_st.last_lcd_ms) >= 1000U) { // Priority 5: 1 s steady LCD refresh
-            g_st.last_lcd_ms = Timer_GetMs();
-            show_status(&now);
-        }
-    }
-}
