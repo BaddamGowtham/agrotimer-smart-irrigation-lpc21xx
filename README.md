@@ -66,8 +66,8 @@ The main loop runs tasks strictly in priority order:
 <img width="1040" height="579" alt="WhatsApp Image 2026-12-16 at 9 46 31 AM" src="https://github.com/user-attachments/assets/a24e5280-47d4-4758-b743-01e0e162a795" />
 4)It shows the EMERGENCY SHUT DOWN when we press ENT
 <img width="1040" height="537" alt="WhatsApp Image 2026-12-16 at 9 46 26 AM" src="https://github.com/user-attachments/assets/38d9778e-2b74-427f-b1f2-bd34545905d8" />
-Proteus Circuit Diag
-<img width="486" height="325" alt="image" src="https://github.com/user-attachments/assets/651a7a32-522a-492d-9913-80dd3f07f184" />
+<img width="985" height="753" alt="Code_Generated_Image (2)" src="https://github.com/user-attachments/assets/fff9c40d-0178-48b2-ab6b-88bb187b00b8" />
+
 
 
 
