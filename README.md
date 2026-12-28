@@ -55,7 +55,7 @@ The main loop runs tasks strictly in priority order:
    - **MANUAL Mode (`SW1 / P0.18` LOW)**: Press-to-toggle control via `SW2` (`P0.19`) — first press turns the pump ON, second press turns it OFF (with 30 ms debounce and max-runtime timeout protection).
 5. **Priority 5 — LCD Refresh**: Updates the display once per second for stable, flicker-free output.
 
-<img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/c3a8bb64-ba43-4948-99c1-a3b30e00d485" />
+<img width="2091" height="1155" alt="Code_Generated_Image" src="https://github.com/user-attachments/assets/48bcd3af-62b3-404d-ae75-baa1311c1631" />
 <img width="1152" height="864" alt="image" src="https://github.com/user-attachments/assets/edac9ce9-9cae-429d-8dfd-2e7193e9e4d8" />
 1)It shows the main menu with pump on
 <img width="1040" height="553" alt="WhatsApp Image 2026-12-16 at 9 46 29 AM" src="https://github.com/user-attachments/assets/6085bca5-ec84-49db-9e79-f481d4a7bc3b" />
@@ -65,6 +65,10 @@ The main loop runs tasks strictly in priority order:
 <img width="1040" height="579" alt="WhatsApp Image 2026-12-16 at 9 46 31 AM" src="https://github.com/user-attachments/assets/a24e5280-47d4-4758-b743-01e0e162a795" />
 4)It shows the EMERGENCY SHUT DOWN when we press ENT
 <img width="1040" height="537" alt="WhatsApp Image 2026-12-16 at 9 46 26 AM" src="https://github.com/user-attachments/assets/38d9778e-2b74-427f-b1f2-bd34545905d8" />
+
+->Proteus Circuit Diagram
+<img width="486" height="325" alt="image" src="https://github.com/user-attachments/assets/651a7a32-522a-492d-9913-80dd3f07f184" />
+
 
 
 
