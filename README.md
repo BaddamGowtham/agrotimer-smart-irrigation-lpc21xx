@@ -6,7 +6,7 @@ An ARM7 (**NXP LPC2148**) smart irrigation controller written in modular registe
 - **Sensor Acquisition (`ADC0`)**: 10-bit soil moisture (`AD0.1 / P0.28`, YL-69/FC-28 with 4-sample averaging) and `LM35` ambient temperature (`AD0.2 / P0.29`).
 - **Auto & Manual Irrigation**: RTC-scheduled automatic watering (`06:00` & `18:00`) with moisture hysteresis (`35%` dry start, `60%` target stop), plus press-to-toggle Manual mode (`P0.18` / `P0.19`).
 - **Safety & VIC Interrupts**: Highest-priority `EINT2` (`P0.7`, VIC Slot 0) latched emergency shutdown (`D` → `#` acknowledge), monotonic `Timer0` runtime limit (`1–300 s`), and `P0.4` power-up OFF protection.
-- **Local & Serial Interface**: `16×2` LCD (`P0.8–P0.17`), `4×4` keypad (`P1.16–P1.23`), `EINT1` (`P0.3`, VIC Slot 1) configuration menu, and `UART0` (`P0.0 / P0.1`, `9600 baud 8N1`) timestamped logs.
+- **Local & Serial Interface**: `16×2` LCD (`P0.8–P0.17`), `4×4` keypad (`P1.16–P1.23`), `EINT1` (`P0.3`, VIC Slot 1) configuration menu with `'C'` backspace, and `UART0` (`P0.0 / P0.1`, `9600 baud 8N1`) timestamped logs.
 
 ## Project Structure (22 Files)
 - **System & Config**: `at_config.h`, `at_main.c`
@@ -14,12 +14,38 @@ An ARM7 (**NXP LPC2148**) smart irrigation controller written in modular registe
 - **Peripheral Drivers**: `at_lcd.h/c`, `at_adc.h/c`, `at_gpio.h/c`, `at_keypad.h/c`, `at_rtc.h/c`, `at_interrupt.h/c`, `at_uart.h/c`
 - **Control & UI**: `at_irrigation.h/c`, `at_menu.h/c`
 
-## Keil µVision Build Stepsw
+## Pin Mapping
+
+| Interface | LPC2148 Pin(s) | Purpose |
+| :--- | :--- | :--- |
+| Soil Moisture (`YL-69/FC-28`) | `P0.28 / AD0.1` | 10-bit ADC input (4-sample avg) |
+| Temperature (`LM35`) | `P0.29 / AD0.2` | 10-bit ADC input (10 mV/°C) |
+| Pump Output / Status LED | `P0.4` | Active-HIGH digital output |
+| Mode Switch (`SW1`) | `P0.18` | `HIGH` = AUTO, `LOW` = MANUAL |
+| Manual Toggle (`SW2`) | `P0.19` | Press-to-toggle pump (30 ms debounce) |
+| Config Menu (`SW3`) | `P0.3 / EINT1` | Falling-edge IRQ (VIC Slot 1) |
+| Emergency Stop (`SW4`) | `P0.7 / EINT2` | Falling-edge IRQ (VIC Slot 0, highest) |
+| 4×4 Keypad Rows / Cols | `P1.16–P1.19` / `P1.20–P1.23` | Row outputs / Column inputs |
+| 16×2 LCD Data / Ctrl | `P0.8–P0.15` / `P0.16–P0.17` | 8-bit data, `RS`, `EN` (`RW` = `GND`) |
+| UART0 Serial | `P0.0 / P0.1` | `TXD0` / `RXD0` (9600 baud, 8N1) |
+
+## Default Settings
+
+| Parameter | Default Value |
+| :--- | :--- |
+| Dry Threshold (Start) | `35%` |
+| Target Threshold (Stop) | `60%` |
+| Daily Schedules | `06:00` and `18:00` |
+| Maximum Pump Runtime | `120 s` (configurable `1–300 s`) |
+| Sensor Logging Interval | `5 s` |
+| UART0 Baud Rate | `9600 baud, 8N1` |
+| Default RTC | `23/11/2026 05:59:50` |
+
+## Keil µVision Build Steps
 1. Create a new Keil µVision project targeting **NXP LPC2148** and allow Keil to add `Startup.s`.
 2. Add all 11 `at_*.c` files to **Source Group 1** (keep all 11 `at_*.h` files in the same folder).
 3. Set **Xtal = 12.0 MHz** and enable **Create HEX File** under **Options for Target → Output**, then press **F7** to build.
 
-\-WORKING-/
 ## Working of AgroTimer
 
 AgroTimer is an **LPC2148 (ARM7TDMI-S)** automated plant monitoring and smart irrigation controller that combines scheduled watering, soil moisture hysteresis, manual override, live configuration, and fail-safe emergency stop.
@@ -55,22 +81,45 @@ The main loop runs tasks strictly in priority order:
    - **MANUAL Mode (`SW1 / P0.18` LOW)**: Press-to-toggle control via `SW2` (`P0.19`) — first press turns the pump ON, second press turns it OFF (with 30 ms debounce and max-runtime timeout protection).
 5. **Priority 5 — LCD Refresh**: Updates the display once per second for stable, flicker-free output.
 
-<img width="1024" height="635" alt="Code_Generated_Image (1)" src="https://github.com/user-attachments/assets/7ecec931-c8a4-4561-99c4-3b957b176c97" />
-<img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/73ffd5a5-b8a0-481d-911c-970af57d49c5" />
+## System Block Diagram
+&lt;img width=&quot;1024&quot; height=&quot;635&quot; alt=&quot;AgroTimer System Architecture &amp; Block Diagram&quot; src=&quot;https://github.com/user-attachments/assets/7ecec931-c8a4-4561-99c4-3b957b176c97&quot; /&gt;
 
-1)It shows the main menu with pump on
-<img width="1040" height="553" alt="WhatsApp Image 2026-12-16 at 9 46 29 AM" src="https://github.com/user-attachments/assets/6085bca5-ec84-49db-9e79-f481d4a7bc3b" />
-2)It shows the main menu with pump off
-<img width="1040" height="624" alt="WhatsApp Image 2026-12-16 at 9 46 27 AM" src="https://github.com/user-attachments/assets/dc8925d5-c291-45e1-b407-95f9fd5db4f3" />
-3)It shows the configuration menu when we press ENT
-<img width="1040" height="579" alt="WhatsApp Image 2026-12-16 at 9 46 31 AM" src="https://github.com/user-attachments/assets/a24e5280-47d4-4758-b743-01e0e162a795" />
-4)It shows the EMERGENCY SHUT DOWN when we press ENT
-<img width="1040" height="537" alt="WhatsApp Image 2026-12-16 at 9 46 26 AM" src="https://github.com/user-attachments/assets/38d9778e-2b74-427f-b1f2-bd34545905d8" />
-<img width="985" height="753" alt="Code_Generated_Image (2)" src="https://github.com/user-attachments/assets/fff9c40d-0178-48b2-ab6b-88bb187b00b8" />
+## Circuit Diagram
+&lt;img width=&quot;1344&quot; height=&quot;756&quot; alt=&quot;AgroTimer Circuit Diagram&quot; src=&quot;https://github.com/user-attachments/assets/73ffd5a5-b8a0-481d-911c-970af57d49c5&quot; /&gt;
 
+## Proteus Simulator Circuit Diagram
+&lt;img width=&quot;985&quot; height=&quot;753&quot; alt=&quot;Proteus Simulator Circuit Diagram&quot; src=&quot;https://github.com/user-attachments/assets/fff9c40d-0178-48b2-ab6b-88bb187b00b8&quot; /&gt;
 
+## Hardware Output Screenshots
 
+**1. Main Screen — Pump ON**
+&lt;img width=&quot;1040&quot; height=&quot;553&quot; alt=&quot;Main screen with pump ON&quot; src=&quot;https://github.com/user-attachments/assets/6085bca5-ec84-49db-9e79-f481d4a7bc3b&quot; /&gt;
 
+**2. Main Screen — Pump OFF**
+&lt;img width=&quot;1040&quot; height=&quot;624&quot; alt=&quot;Main screen with pump OFF&quot; src=&quot;https://github.com/user-attachments/assets/dc8925d5-c291-45e1-b407-95f9fd5db4f3&quot; /&gt;
 
+**3. Configuration Menu (`EINT1` Pressed)**
+&lt;img width=&quot;1040&quot; height=&quot;579&quot; alt=&quot;Configuration menu on EINT1&quot; src=&quot;https://github.com/user-attachments/assets/a24e5280-47d4-4758-b743-01e0e162a795&quot; /&gt;
 
+**4. Emergency Shutdown (`EINT2` Pressed)**
+&lt;img width=&quot;1040&quot; height=&quot;537&quot; alt=&quot;Emergency shutdown on EINT2&quot; src=&quot;https://github.com/user-attachments/assets/38d9778e-2b74-427f-b1f2-bd34545905d8&quot; /&gt;
 
+## Sample UART0 Log (HyperTerminal)
+See the full captured session in [CAPTURE.TXT](https://www.google.com/search?q=CAPTURE.TXT).
+
+```text
+AGROTIMER READY | 23/11/2026 05:59:50
+05:59:55 SOIL=0% TEMP=26.7C PUMP=OFF
+06:00:00 SCHEDULE | PUMP=ON
+06:01:20 TARGET REACHED | PUMP=OFF | ON=06:00:00 OFF=06:01:20 DUR=81s
+06:03:07 EINT1 CONFIG | PUMP=OFF
+05:59:50 RTC UPDATED
+05:59:51 CONFIG EXIT
+06:03:02 EINT2 EMERGENCY STOP | PUMP=OFF | LATCHED
+06:00:08 EMERGENCY ACK | STANDBY
+```
+
+## Hardware Notes
+- On the **Vector India LPC2148 board**, connect `SW1–SW4` to the **`ACTIVE LOW` (`SW5–SW8`)** bank so switches pull the pins to `GND` when pressed.
+- On the keypad header (`C0 C1 C2 C3 R0 R1 R2 R3`), wire **`R0–R3` → `P1.16–P1.19`** and **`C0–C3` → `P1.20–P1.23`**.
+- `at_rtc.c` uses `CCR = 1` (`PCLK` prescaler) so Proteus and powered-on hardware tick identically. For battery-backed power-off timekeeping on hardware with a `32.768 kHz` crystal and `VBAT`, switch `CCR` to `0x11`.
