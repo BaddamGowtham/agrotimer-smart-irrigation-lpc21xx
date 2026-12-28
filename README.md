@@ -55,8 +55,9 @@ The main loop runs tasks strictly in priority order:
    - **MANUAL Mode (`SW1 / P0.18` LOW)**: Press-to-toggle control via `SW2` (`P0.19`) — first press turns the pump ON, second press turns it OFF (with 30 ms debounce and max-runtime timeout protection).
 5. **Priority 5 — LCD Refresh**: Updates the display once per second for stable, flicker-free output.
 
-<img width="2091" height="1155" alt="Code_Generated_Image" src="https://github.com/user-attachments/assets/48bcd3af-62b3-404d-ae75-baa1311c1631" />
-<img width="1152" height="864" alt="image" src="https://github.com/user-attachments/assets/edac9ce9-9cae-429d-8dfd-2e7193e9e4d8" />
+<img width="1024" height="635" alt="Code_Generated_Image (1)" src="https://github.com/user-attachments/assets/7ecec931-c8a4-4561-99c4-3b957b176c97" />
+<img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/73ffd5a5-b8a0-481d-911c-970af57d49c5" />
+
 1)It shows the main menu with pump on
 <img width="1040" height="553" alt="WhatsApp Image 2026-12-16 at 9 46 29 AM" src="https://github.com/user-attachments/assets/6085bca5-ec84-49db-9e79-f481d4a7bc3b" />
 2)It shows the main menu with pump off
